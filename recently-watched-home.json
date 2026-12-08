@@ -1,9 +1,9 @@
 {
   "id": "recently-watched-seanime",
   "name": "Recently Watched (Home)",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "manifestURI": "https://raw.githubusercontent.com/Natuks/Recently-watched-seanime/main/manifest.json",
-  "language": "typescript",
+  "language": "javascript",
   "type": "plugin",
   "description": "Tracks anime watched during your session and adds a Home Layout toggle + Home section.",
   "author": "Custom",
@@ -12,7 +12,7 @@
   "readme": "",
   "notes": "",
   "lang": "multi",
-  "payloadURI": "https://raw.githubusercontent.com/Natuks/Recently-watched-seanime/main/code.ts",
+  "payloadURI": "https://raw.githubusercontent.com/Natuks/Recently-watched-seanime/main/code.js",
   "plugin": {
     "version": "1",
     "permissions": {
