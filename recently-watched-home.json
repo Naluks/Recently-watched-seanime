@@ -1,7 +1,7 @@
 {
   "id": "recently-watched-seanime",
   "name": "Recently Watched (Home)",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "manifestURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/manifest.json",
   "language": "javascript",
   "type": "plugin",
@@ -12,7 +12,6 @@
   "readme": "",
   "notes": "",
   "lang": "multi",
-  "payload": "",
   "payloadURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/code.js",
   "plugin": {
     "version": "1",
