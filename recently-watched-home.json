@@ -1,7 +1,7 @@
 {
   "id": "recently-watched-seanime",
   "name": "Recently Watched (Home)",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "manifestURI": "https://raw.githubusercontent.com/Natuks/Recently-watched-seanime/main/manifest.json",
   "language": "javascript",
   "type": "plugin",
@@ -15,8 +15,6 @@
   "payloadURI": "https://raw.githubusercontent.com/Natuks/Recently-watched-seanime/main/code.js",
   "plugin": {
     "version": "1",
-    "permissions": {
-      "scopes": []
-    }
+    "permissions": {}
   }
 }
