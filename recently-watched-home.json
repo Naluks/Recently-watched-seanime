@@ -1,0 +1,22 @@
+{
+  "id": "recently-watched-home",
+  "name": "Recently Watched",
+  "version": "1.0.0",
+  "manifestURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/manifest.json",
+  "language": "javascript",
+  "type": "plugin",
+  "description": "Tracks anime you visit/watch during your session and adds a Home Layout option and Recently Watched row.",
+  "author": "Naluks",
+  "icon": "",
+  "website": "https://github.com/Naluks/Recently-watched-seanime",
+  "readme": "",
+  "notes": "",
+  "lang": "multi",
+  "payloadURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/code.js",
+  "plugin": {
+    "version": "1",
+    "permissions": {
+      "scopes": []
+    }
+  }
+}
