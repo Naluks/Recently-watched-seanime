@@ -361,6 +361,80 @@ function init() {
         const scoreRef = ctx.fieldRef("")
         const progressRef = ctx.fieldRef("")
 
+        // Custom lists. Seanime's plugin API can read them from the collection but cannot write them,
+        // so writing goes straight to AniList with a token the user pastes in the options.
+        const MAX_LISTS = 16
+        const listRefs = []
+        for (let i = 0; i < MAX_LISTS; i++) listRefs.push(ctx.fieldRef(false))
+        const listNames = ctx.state([])
+        const listNote = ctx.state("")
+        let initialLists = []
+        let token = String($storage.get("token") || "")
+
+        function gql(query, variables) {
+            const res = $anilist.customQuery({ query: query, variables: variables }, token)
+            if (res && res.errors && res.errors.length) throw new Error(String(res.errors[0].message))
+            return res && res.data ? res.data : res
+        }
+
+        // Current state of one anime on the user's AniList, read fresh every time the window opens
+        function loadEntry(mediaId) {
+            const result = { found: false, status: "PLANNING", score: 0, progress: 0, lists: [], names: [], full: false }
+
+            if (token) {
+                try {
+                    const data = gql(
+                        "query($id:Int){Media(id:$id){mediaListEntry{status score(format:POINT_100) progress customLists(asArray:true)}} Viewer{mediaListOptions{animeList{customLists}}}}",
+                        { id: mediaId },
+                    )
+                    const entry = data.Media && data.Media.mediaListEntry
+                    const names = (((data.Viewer || {}).mediaListOptions || {}).animeList || {}).customLists || []
+                    if (entry) {
+                        result.found = true
+                        result.status = entry.status || "PLANNING"
+                        result.score = entry.score || 0
+                        result.progress = entry.progress || 0
+                        const cl = entry.customLists || []
+                        if (Array.isArray(cl)) {
+                            result.lists = cl.filter((c) => c && c.enabled).map((c) => c.name)
+                        }
+                        else {
+                            result.lists = Object.keys(cl).filter((k) => cl[k])
+                        }
+                    }
+                    result.names = names
+                    result.full = true
+                    return result
+                }
+                catch (e) {
+                    console.warn("Could not read the entry from AniList, using the collection", e)
+                }
+            }
+
+            try {
+                const collection = $anilist.getAnimeCollection(true)
+                const lists = (collection && collection.MediaListCollection && collection.MediaListCollection.lists) || []
+                lists.forEach((list) => {
+                    (list.entries || []).forEach((entry) => {
+                        if (!entry.media || entry.media.id !== mediaId) return
+                        if (list.isCustomList) {
+                            result.lists.push(list.name)
+                            return
+                        }
+                        result.found = true
+                        result.status = entry.status || result.status
+                        result.score = entry.score || 0
+                        result.progress = entry.progress || 0
+                    })
+                    if (list.isCustomList && result.names.indexOf(list.name) < 0) result.names.push(list.name)
+                })
+            }
+            catch (e) {
+                console.error("Could not read the anime collection", e)
+            }
+            return result
+        }
+
         // Seanime keeps one modal per plugin, so the edit form and the options share it
         const modal = ctx.newModal({ title: "Recently Watched" })
         const mode = ctx.state("edit")
@@ -382,8 +456,24 @@ function init() {
                     entry && entry.startedAt && entry.startedAt.year ? entry.startedAt : undefined,
                     entry && entry.completedAt && entry.completedAt.year ? entry.completedAt : undefined,
                 )
+                let listError = ""
+                if (token && listNames.get().length) {
+                    const names = listNames.get()
+                    const selected = names.filter((n, i) => i < MAX_LISTS && !!listRefs[i].current)
+                    const changed = selected.length !== initialLists.length || selected.some((n) => initialLists.indexOf(n) < 0)
+                    if (changed) {
+                        try {
+                            gql("mutation($mediaId:Int,$customLists:[String]){SaveMediaListEntry(mediaId:$mediaId,customLists:$customLists){id}}",
+                                { mediaId: target.mediaId, customLists: selected })
+                        }
+                        catch (e) {
+                            listError = String(e)
+                        }
+                    }
+                }
                 $anilist.refreshAnimeCollection()
-                ctx.toast.success("AniList updated")
+                if (listError) ctx.toast.error("Saved, but the custom lists failed: " + listError)
+                else ctx.toast.success("AniList updated")
                 editModal.close()
                 renderRow()
             }
@@ -403,8 +493,12 @@ function init() {
                         modal.input("Score (0-10)", { fieldRef: scoreRef }),
                         modal.input("Progress", { fieldRef: progressRef }),
                     ], { gap: 2 }),
-                    modal.button("Save", { onClick: "rw-save", intent: "primary" }),
-                ])
+                ].concat(
+                    listNote.get() ? [modal.text(listNote.get())] : [],
+                    listNames.get().length ? [modal.text("Add to custom lists")] : [],
+                    listNames.get().slice(0, MAX_LISTS).map((name, i) => modal.checkbox(name, { fieldRef: listRefs[i] })),
+                    [modal.button("Save", { onClick: "rw-save", intent: "primary" })],
+                ))
             }
             return modal.stack([
                 modal.text("Configure Recently Watched"),
@@ -415,18 +509,35 @@ function init() {
                 }),
                 modal.switch("Show progress bar", { fieldRef: barRef, side: "right" }),
                 modal.switch("Show episode and time under the title", { fieldRef: lineRef, side: "right" }),
+                modal.text("AniList token, only needed to edit custom lists. Get one at https://anilist.co/api/v2/oauth/authorize?client_id=15168&response_type=token and paste it here. It stays in this plugin's storage on your computer. Leave empty to turn the custom lists off."),
+                modal.input("AniList token", { fieldRef: tokenRef, placeholder: "Optional" }),
                 modal.button("Reset removed anime", { onClick: "rw-reset", intent: "gray-subtle" }),
                 modal.button("Save", { onClick: "rw-options-save", intent: "primary" }),
             ])
         })
 
         function openEdit(item) {
-            const entry = entryCache[item.mediaId]
+            const info = loadEntry(item.mediaId)
             mode.set("edit")
             editing.set({ mediaId: item.mediaId, title: item.card.title })
-            statusRef.setValue(entry && entry.status ? entry.status : "PLANNING")
-            scoreRef.setValue(entry && entry.score ? String(entry.score / 10) : "")
-            progressRef.setValue(String(entry && entry.progress ? entry.progress : 0))
+            statusRef.setValue(info.status)
+            scoreRef.setValue(info.score ? String(info.score / 10) : "")
+            progressRef.setValue(String(info.progress || 0))
+
+            initialLists = info.lists.slice()
+            if (token && info.full) {
+                listNames.set(info.names.slice(0, MAX_LISTS))
+                listNote.set(info.found ? "" : "Not on your AniList yet. Saving will add it.")
+                for (let i = 0; i < MAX_LISTS; i++) listRefs[i].setValue(info.names[i] !== undefined && info.lists.indexOf(info.names[i]) > -1)
+            }
+            else {
+                listNames.set([])
+                const note = []
+                if (!info.found) note.push("Not on your AniList yet. Saving will add it.")
+                if (info.lists.length) note.push("In custom lists: " + info.lists.join(", "))
+                note.push("To add it to custom lists, paste your AniList token in this plugin's options (gear in Home settings).")
+                listNote.set(note.join(" "))
+            }
             editModal.open()
         }
 
@@ -436,6 +547,7 @@ function init() {
         const maxRef = ctx.fieldRef("12")
         const barRef = ctx.fieldRef(true)
         const lineRef = ctx.fieldRef(true)
+        const tokenRef = ctx.fieldRef("")
         
         ctx.registerEventHandler("rw-options-save", () => {
             config = {
@@ -445,6 +557,8 @@ function init() {
                 episodeLine: !!lineRef.current,
             }
             saveConfig()
+            token = String(tokenRef.current || "").trim()
+            $storage.set("token", token)
             optionsModal.close()
             ctx.toast.success("Home layout updated")
             renderRow()
@@ -463,6 +577,7 @@ function init() {
             maxRef.setValue(String(config.maxItems))
             barRef.setValue(!!config.progressBar)
             lineRef.setValue(!!config.episodeLine)
+            tokenRef.setValue(token)
             optionsModal.open()
         }
 
