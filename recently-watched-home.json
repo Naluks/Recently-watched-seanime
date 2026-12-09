@@ -1,7 +1,7 @@
 {
     "id": "recently-watched-home",
     "name": "Recently Watched",
-    "version": "3.1.0",
+    "version": "3.2.0",
     "manifestURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/recently-watched-home.json",
     "language": "javascript",
     "type": "plugin",
@@ -18,7 +18,9 @@
         "permissions": {
             "scopes": [
                 "storage",
-                "anilist"
+                "anilist",
+                "database",
+                "anilist-token"
             ],
             "allow": {
                 "unsafeFlags": [
