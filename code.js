@@ -445,7 +445,19 @@ function init() {
             return result
         }
 
+        // AniList can hand back empty or non-text names; a checkbox without a label crashes the window
+        function cleanNames(list) {
+            const out = []
+            ;(list || []).forEach((n) => {
+                const name = n === null || n === undefined ? "" : String(n).trim()
+                if (name && out.indexOf(name) < 0) out.push(name)
+            })
+            return out
+        }
+
         function applyInfo(info) {
+            info.names = cleanNames(info.names)
+            info.lists = cleanNames(info.lists)
             statusRef.setValue(info.status)
             scoreRef.setValue(info.score ? String(info.score / 10) : "")
             progressRef.setValue(String(info.progress || 0))
