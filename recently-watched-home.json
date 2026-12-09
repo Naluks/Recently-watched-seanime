@@ -1,0 +1,22 @@
+{
+    "id": "recently-watched-home",
+    "name": "Recently Watched",
+    "version": "2.0.0",
+    "manifestURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/recently-watched-home.json",
+    "language": "javascript",
+    "type": "plugin",
+    "description": "Adds a Recently Watched row to the Home screen, with an option in the Home settings to add, move or remove it.",
+    "author": "Naluks",
+    "icon": "",
+    "website": "https://github.com/Naluks/Recently-watched-seanime",
+    "readme": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/README.md",
+    "notes": "Requires 'Enable watch history' in Seanime's settings.",
+    "lang": "multi",
+    "payloadURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/code.js",
+    "plugin": {
+        "version": "1",
+        "permissions": {
+            "scopes": ["storage", "anilist"]
+        }
+    }
+}
