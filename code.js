@@ -168,6 +168,12 @@ function init() {
 
         const mediaCache = {}
         const entryCache = {}
+        // Values just saved by the user, trusted for a few minutes until Seanime's own copy catches up
+        const saved = {}
+        function savedFor(id) {
+            const value = saved[id]
+            return value && Date.now() - value.at < 5 * 60 * 1000 ? value : null
+        }
         let unlisten = []
         let currentRow = null
 
@@ -249,6 +255,11 @@ function init() {
                 items[i].listed = !!entry
                 items[i].score = entry && entry.score ? entry.score : 0
                 items[i].progress = entry && entry.progress ? entry.progress : 0
+                const fresh = savedFor(id)
+                if (fresh) {
+                    items[i].score = fresh.score
+                    items[i].progress = fresh.progress
+                }
             }
 
             return items
@@ -321,8 +332,9 @@ function init() {
             const id = item.mediaId
             const image = card.cover ? '<img src="' + String(card.cover).replace(/"/g, "%22") + '" alt="" loading="lazy">' : ""
             const total = card.episodes ? "/" + card.episodes : ""
-            const bar = config.progressBar && card.episodes && item.progress
-                ? '<div class="rw-bar"><div style="width:' + Math.min(100, Math.ceil(item.progress / card.episodes * 100)) + '%"></div></div>'
+            const percent = card.episodes ? Math.min(100, Math.ceil((item.progress || 0) / card.episodes * 100)) : 0
+            const bar = config.progressBar && card.episodes
+                ? '<div class="rw-bar" id="rw-bar-' + id + '" style="' + (item.progress ? "" : "display:none") + '"><div id="rw-barin-' + id + '" style="width:' + percent + '%"></div></div>'
                 : ""
             const season = (card.season || card.year) ? capitalize(card.season) + " " + card.year : ""
             const line = config.episodeLine ? "Episode " + item.episode + " · " + timeAgo(item.watchedAt) : season
@@ -331,8 +343,8 @@ function init() {
                 + '<div class="rw-cover">'
                 + bar + image
                 + '<div id="rw-open-' + id + '" style="position:absolute;inset:0;z-index:1"></div>'
-                + '<div class="rw-badge">' + (item.progress || 0) + total + "</div>"
-                + (item.score ? '<div class="rw-user">★ ' + item.score / 10 + "</div>" : "")
+                + '<div class="rw-badge" id="rw-badge-' + id + '">' + (item.progress || 0) + total + "</div>"
+                + '<div class="rw-user" id="rw-user-' + id + '" style="' + (item.score ? "" : "display:none") + '">★ ' + (item.score ? item.score / 10 : 0) + "</div>"
                 + '<div class="rw-over" style="z-index:3">'
                 + '<div class="rw-play">' + ICON.play + (item.progress ? "Continue" : "Watch") + "</div>"
                 + '<div class="rw-foot">'
@@ -368,6 +380,7 @@ function init() {
         for (let i = 0; i < MAX_LISTS; i++) listRefs.push(ctx.fieldRef(false))
         const listNames = ctx.state([])
         const listSummary = ctx.state("None")
+        const listLoading = ctx.state(false)
         let initialLists = []
         let loadId = 0
 
@@ -406,6 +419,12 @@ function init() {
                 result.status = entry.status || "PLANNING"
                 result.score = entry.score || 0
                 result.progress = entry.progress || 0
+            }
+            const fresh = savedFor(mediaId)
+            if (fresh) {
+                result.found = true
+                result.score = fresh.score
+                result.progress = fresh.progress
             }
             try {
                 const raw = $anilist.getRawAnimeCollection(false)
@@ -474,6 +493,29 @@ function init() {
         const editModal = modal
         const optionsModal = modal
 
+        async function patchCard(id, progress, rawScore) {
+            try {
+                const media = mediaCache[id]
+                const total = media && media.episodes ? media.episodes : 0
+                const badge = await ctx.dom.queryOne("#rw-badge-" + id)
+                if (badge) badge.setInnerHTML(progress + (total ? "/" + total : ""))
+                const user = await ctx.dom.queryOne("#rw-user-" + id)
+                if (user) {
+                    user.setInnerHTML("★ " + (rawScore ? rawScore / 10 : 0))
+                    user.setCssText(rawScore ? "" : "display:none")
+                }
+                const bar = await ctx.dom.queryOne("#rw-bar-" + id)
+                const inner = await ctx.dom.queryOne("#rw-barin-" + id)
+                if (bar && inner) {
+                    bar.setCssText(progress ? "" : "display:none")
+                    inner.setCssText("width:" + (total ? Math.min(100, Math.ceil(progress / total * 100)) : 0) + "%")
+                }
+            }
+            catch (e) {
+                console.warn("Could not update the card", e)
+            }
+        }
+
         ctx.registerEventHandler("rw-save", () => {
             const target = editing.get()
             if (!target) return
@@ -503,11 +545,24 @@ function init() {
                         }
                     }
                 }
-                $anilist.refreshAnimeCollection()
                 if (listError) ctx.toast.error("Saved, but the custom lists failed: " + listError)
                 else ctx.toast.success("AniList updated")
                 editModal.close()
-                renderRow()
+
+                // Update only the changed card in place, so the row never redraws or flashes
+                const rawScore = Math.round(score * 10)
+                saved[target.mediaId] = { progress: progress, score: rawScore, at: Date.now() }
+                patchCard(target.mediaId, progress, rawScore)
+
+                // Let Seanime refresh its own lists a moment later, without touching the row
+                ctx.setTimeout(() => {
+                    try {
+                        $anilist.refreshAnimeCollection()
+                    }
+                    catch (e) {
+                        console.warn("Could not refresh the collection", e)
+                    }
+                }, 200)
             }
             catch (e) {
                 ctx.toast.error("Could not update AniList: " + e)
@@ -537,6 +592,9 @@ function init() {
                                 modal.checkbox(name, { fieldRef: listRefs[i], onChange: "rw-list-change" }),
                             ], { style: { padding: "0.4rem 0.75rem" } })),
                         }),
+                    ] : listLoading.get() ? [
+                        modal.text("Add to custom lists", { style: { fontSize: "0.875rem", fontWeight: "500" } }),
+                        modal.button("Loading your lists...", { intent: "gray-outline", disabled: true, style: { width: "min(28rem, 80vw)", justifyContent: "flex-start" } }),
                     ] : [],
                     [modal.button("Save", { onClick: "rw-save", intent: "primary" })],
                 ))
@@ -558,22 +616,28 @@ function init() {
         function openEdit(item) {
             mode.set("edit")
             editing.set({ mediaId: item.mediaId, title: item.card.title })
-            applyInfo(readCached(item.mediaId))
+            const cached = readCached(item.mediaId)
+            applyInfo(cached)
+            const hasToken = !!getToken()
+            // Keeps the place of the custom lists reserved, so nothing jumps when they arrive
+            listLoading.set(hasToken && cached.names.length === 0)
             editModal.open()
+            if (!hasToken) return
 
             // Then the exact data from AniList, a moment later so the window is never kept waiting
             const id = ++loadId
             ctx.setTimeout(() => {
-                if (id !== loadId || !getToken()) return
+                if (id !== loadId) return
                 try {
                     const info = readRemote(item.mediaId)
-                    if (id === loadId) {
-                        applyInfo(info)
-                        modal.update()
-                    }
+                    if (id === loadId) applyInfo(info)
                 }
                 catch (e) {
                     console.warn("Could not read the entry from AniList", e)
+                }
+                if (id === loadId) {
+                    listLoading.set(false)
+                    modal.update()
                 }
             }, 30)
         }
