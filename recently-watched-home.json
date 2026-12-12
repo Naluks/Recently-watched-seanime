@@ -1,35 +1,35 @@
 {
-    "id": "recently-watched-home",
-    "name": "Recently Watched",
-    "version": "3.3.0",
-    "manifestURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/recently-watched-home.json",
-    "language": "javascript",
-    "type": "plugin",
-    "description": "Adds a Recently Watched row to the Home screen, with an option in the Home settings to add, move or remove it.",
-    "author": "Naluks",
-    "icon": "",
-    "website": "https://github.com/Naluks/Recently-watched-seanime",
-    "readme": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/README.md",
-    "notes": "Requires 'Enable watch history' in Seanime's settings.",
-    "lang": "multi",
-    "payloadURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/code.js",
-    "plugin": {
-        "version": "1",
-        "permissions": {
-            "scopes": [
-                "storage",
-                "anilist",
-                "database",
-                "anilist-token"
-            ],
-            "allow": {
-                "unsafeFlags": [
-                    {
-                        "flag": "dom-script-manipulation",
-                        "reason": "Needed to run a small script that adds mouse drag-scrolling to the row and drag-reordering to the Home settings entry."
-                    }
-                ]
-            }
-        }
+  "id": "recently-watched-home",
+  "name": "Recently Watched",
+  "version": "4.0.0",
+  "manifestURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/recently-watched-home.json",
+  "language": "javascript",
+  "type": "plugin",
+  "description": "Adds a Recently Watched row to the Home screen, with an option in the Home settings to add, move or remove it.",
+  "author": "Naluks",
+  "icon": "",
+  "website": "https://github.com/Naluks/Recently-watched-seanime",
+  "readme": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/README.md",
+  "notes": "Requires 'Enable watch history' in Seanime's settings.",
+  "lang": "multi",
+  "payloadURI": "https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/code.js",
+  "plugin": {
+    "version": "1",
+    "permissions": {
+      "scopes": [
+        "storage",
+        "anilist",
+        "database",
+        "anilist-token"
+      ],
+      "allow": {
+        "unsafeFlags": [
+          {
+            "flag": "dom-script-manipulation",
+            "reason": "Needed to run small scripts that add mouse drag-scrolling to the row, drag-reordering to the Home settings entry, and the AniList edit menu on the cards."
+          }
+        ]
+      }
     }
+  }
 }
