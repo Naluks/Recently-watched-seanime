@@ -4,6 +4,14 @@
 
 Recently Watched adds a row to Home built from your watch history, with the same cards as Seanime and a full AniList editor on every card.
 
+| | |
+| --- | --- |
+| **ID** | `recently-watched-home` |
+| **Author** | Naluks |
+| **Language** | Multi-language, written in JavaScript |
+| **Manifest URL** | `https://raw.githubusercontent.com/Naluks/Recently-watched-seanime/main/recently-watched-home.json` |
+| **Website** | https://github.com/Naluks/Recently-watched-seanime |
+
 ## Features
 
 - Appears in **Home settings → Home Layout**. Drag it where you want it.
@@ -56,6 +64,10 @@ Recently Watched adds a row to Home built from your watch history, with the same
 
 - Row position is counted in sections and assumes the other items are regular home sections.
 - After updating from 3.x, reload (Ctrl+R) and grant the permissions again.
+
+## Changelog
+
+- **4.0.1** - Added the plugin icon.
 
 ## More plugins by Naluks
 
